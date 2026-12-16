@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { countRemaining, createTask, filterTasks, removeTask, toggleTask } from './todo.js';
+import { countRemaining, createTask, filterTasks, removeTask, searchTasks, toggleTask } from './todo.js';
 
 describe('createTask', () => {
   test('từ chối tên có 0 ký tự', () => {
@@ -62,4 +62,25 @@ test('countRemaining chỉ đếm việc chưa xong', () => {
   expect(countRemaining(tasks)).toBe(1);
   expect(countRemaining([completedTask])).toBe(0);
   expect(countRemaining([])).toBe(0);
+});
+
+describe('searchTasks', () => {
+  test('tìm theo một phần tên, bỏ qua hoa thường và khoảng trắng ở hai đầu', () => {
+    expect(searchTasks(tasks, '  UA SỮ  ')).toEqual([activeTask]);
+  });
+
+  test('tìm bằng chữ không dấu kể cả Đ và các dấu tổ hợp', () => {
+    const task = { id: '3', name: 'Đọc báo'.normalize('NFD'), completed: false };
+    expect(searchTasks([...tasks, task], 'doc')).toEqual([completedTask, task]);
+    expect(searchTasks([task], 'DOC BAO')).toEqual([task]);
+  });
+
+  test('trả về danh sách đầu vào theo đúng thứ tự khi từ khóa trống', () => {
+    expect(searchTasks(tasks, '')).toEqual([activeTask, completedTask]);
+    expect(searchTasks(tasks, '   ')).toEqual([activeTask, completedTask]);
+  });
+
+  test('trả về danh sách rỗng khi không có tên phù hợp', () => {
+    expect(searchTasks(tasks, 'đi chợ')).toEqual([]);
+  });
 });

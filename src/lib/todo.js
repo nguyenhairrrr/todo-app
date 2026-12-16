@@ -44,6 +44,16 @@ export function filterTasks(tasks, filter) {
   return tasks;
 }
 
+function normalizeSearchText(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+}
+
+export function searchTasks(tasks, query) {
+  const keyword = normalizeSearchText(query.trim());
+  if (!keyword) return tasks;
+  return tasks.filter((task) => normalizeSearchText(task.name).includes(keyword));
+}
+
 export function countRemaining(tasks) {
   return tasks.filter((task) => !task.completed).length;
 }

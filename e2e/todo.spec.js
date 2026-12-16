@@ -59,3 +59,33 @@ test('tải lại trang vẫn giữ công việc đã xong và chưa xong', asyn
   await expect(reading).not.toBeChecked();
   await expect(page.getByRole('status')).toHaveText('Còn 1 việc');
 });
+
+test('tìm không dấu, hoàn thành việc trong kết quả và xóa từ khóa khi đang lọc', async ({ page }) => {
+  await page.goto('/');
+  await addTask(page, 'Đón con');
+  await addTask(page, 'Mua sữa');
+  const search = page.getByRole('searchbox', { name: 'Tìm kiếm', exact: true });
+  const pickup = page.getByRole('checkbox', { name: 'Đón con', exact: true });
+  const shopping = page.getByRole('checkbox', { name: 'Mua sữa', exact: true });
+
+  await search.fill('DON');
+  await expect(pickup).toBeVisible();
+  await expect(shopping).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('Còn 2 việc');
+
+  await pickup.check();
+  await page.getByRole('button', { name: 'Đã xong', exact: true }).click();
+  await expect(pickup).toBeChecked();
+  await expect(page.getByRole('status')).toHaveText('Còn 1 việc');
+
+  await page.getByRole('button', { name: 'Chưa xong', exact: true }).click();
+  await expect(page.getByText('Không tìm thấy công việc phù hợp', { exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+
+  await search.clear();
+  await expect(shopping).toBeVisible();
+  await expect(pickup).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
+  await expect(pickup).toBeChecked();
+  await expect(shopping).not.toBeChecked();
+});
