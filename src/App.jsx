@@ -1,0 +1,129 @@
+import { useEffect, useRef, useState } from 'react';
+import { loadTasks, saveTasks } from './lib/storage.js';
+import { countRemaining, createTask, filterTasks, removeTask, toggleTask } from './lib/todo.js';
+
+const filters = [
+  { value: 'all', label: 'Tất cả', emptyMessage: 'Chưa có công việc nào.' },
+  { value: 'active', label: 'Chưa xong', emptyMessage: 'Không có việc chưa xong.' },
+  { value: 'completed', label: 'Đã xong', emptyMessage: 'Chưa có việc nào đã xong.' },
+];
+
+export default function App() {
+  const [tasks, setTasks] = useState(loadTasks);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState(filters[0]);
+  const inputRef = useRef(null);
+  const visibleTasks = filterTasks(tasks, filter.value);
+
+  useEffect(() => {
+    saveTasks(tasks);
+  }, [tasks]);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    let task;
+    try {
+      task = createTask(name);
+    } catch (validationError) {
+      if (!(validationError instanceof RangeError)) throw validationError;
+      setError(validationError.message);
+      inputRef.current.focus();
+      return;
+    }
+
+    setTasks((current) => [...current, task]);
+    setName('');
+    setError('');
+    inputRef.current.focus();
+  }
+
+  return (
+    <main className="todo-shell">
+      <header className="hero">
+        <h1>Việc cần làm</h1>
+        <div className="hero-art" aria-hidden="true">
+          <div className="hero-sheet">
+            <span className="hero-line hero-line-checked" />
+            <span className="hero-line hero-line-checked" />
+            <span className="hero-line" />
+          </div>
+        </div>
+      </header>
+
+      <div className="todo-panel">
+        <form className="task-form" onSubmit={handleSubmit}>
+          <label htmlFor="task-name">Tên công việc</label>
+          <div className="form-row">
+            <input
+              ref={inputRef}
+              id="task-name"
+              type="text"
+              autoComplete="off"
+              value={name}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'task-name-error' : undefined}
+              onChange={(event) => {
+                setName(event.target.value);
+                setError('');
+              }}
+            />
+            <button className="add-button" type="submit">
+              <span className="plus-icon" aria-hidden="true" />
+              Thêm
+            </button>
+          </div>
+          {error && <p className="form-error" id="task-name-error" role="alert">{error}</p>}
+        </form>
+
+        <section className="task-section" aria-label="Danh sách công việc">
+          <div className="task-toolbar">
+            <div className="filters" role="group" aria-label="Lọc công việc">
+              {filters.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={option.value === filter.value}
+                  onClick={() => setFilter(option)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p className="remaining" role="status">Còn {countRemaining(tasks)} việc</p>
+          </div>
+
+          {visibleTasks.length > 0 ? (
+            <ul className="task-list">
+              {visibleTasks.map((task) => (
+                <li className="task-item" key={task.id}>
+                  <label className="task-label">
+                    <input
+                      type="checkbox"
+                      checked={task.completed}
+                      onChange={() => setTasks((current) => toggleTask(current, task.id))}
+                    />
+                    <span className="task-name">{task.name}</span>
+                  </label>
+                  <button
+                    className="delete-button"
+                    type="button"
+                    onClick={() => setTasks((current) => removeTask(current, task.id))}
+                  >
+                    Xóa
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="empty-state">
+              <span className="empty-icon" aria-hidden="true" />
+              <p>{filter.emptyMessage}</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

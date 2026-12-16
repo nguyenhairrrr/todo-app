@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+
+async function addTask(page, name) {
+  await page.getByLabel('Tên công việc', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Thêm', exact: true }).click();
+}
+
+test('thêm, hoàn thành và lọc công việc theo trạng thái', async ({ page }) => {
+  await page.goto('/');
+  await addTask(page, 'Dọn dẹp nhà');
+  await addTask(page, 'Mua sữa');
+
+  const housework = page.getByRole('checkbox', { name: 'Dọn dẹp nhà', exact: true });
+  const shopping = page.getByRole('checkbox', { name: 'Mua sữa', exact: true });
+  const remaining = page.getByRole('status');
+  await expect(housework).not.toBeChecked();
+  await expect(shopping).not.toBeChecked();
+  await expect(remaining).toHaveText('Còn 2 việc');
+
+  await housework.check();
+  await expect(housework).toBeChecked();
+  await expect(remaining).toHaveText('Còn 1 việc');
+
+  await page.getByRole('button', { name: 'Đã xong', exact: true }).click();
+  await expect(housework).toBeChecked();
+  await expect(shopping).toHaveCount(0);
+  await expect(remaining).toHaveText('Còn 1 việc');
+
+  await page.getByRole('button', { name: 'Chưa xong', exact: true }).click();
+  await expect(shopping).toBeVisible();
+  await expect(housework).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Tất cả', exact: true }).click();
+  await expect(housework).toBeChecked();
+  await expect(shopping).toBeVisible();
+});
+
+test('tải lại trang vẫn giữ công việc đã xong và chưa xong', async ({ page }) => {
+  await page.goto('/');
+  await addTask(page, 'Gọi điện cho mẹ');
+  await addTask(page, 'Đọc sách');
+
+  const call = page.getByRole('checkbox', { name: 'Gọi điện cho mẹ', exact: true });
+  const reading = page.getByRole('checkbox', { name: 'Đọc sách', exact: true });
+  await call.check();
+
+  await expect.poll(() => page.evaluate(() => {
+    const tasks = JSON.parse(localStorage.getItem('todos') ?? '[]');
+    return tasks.map(({ name, completed }) => ({ name, completed }));
+  })).toEqual([
+    { name: 'Gọi điện cho mẹ', completed: true },
+    { name: 'Đọc sách', completed: false },
+  ]);
+
+  await page.reload();
+
+  await expect(call).toBeChecked();
+  await expect(reading).toBeVisible();
+  await expect(reading).not.toBeChecked();
+  await expect(page.getByRole('status')).toHaveText('Còn 1 việc');
+});
