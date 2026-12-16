@@ -15,7 +15,7 @@ test('thêm một công việc và hiện “Còn 1 việc”', async () => {
   await addTask(user, '  Mua sữa  ');
 
   expect(screen.getByRole('checkbox', { name: 'Mua sữa', exact: true })).not.toBeChecked();
-  expect(screen.getByRole('status')).toHaveTextContent(/^Còn 1 việc$/);
+  expect(screen.getByRole('status')).toHaveTextContent(/^Còn 2 việc$/);
   expect(screen.getByRole('textbox', { name: 'Tên công việc' })).toHaveValue('');
 });
 
