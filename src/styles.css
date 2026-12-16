@@ -43,12 +43,14 @@ button {
 }
 
 .hero {
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
   min-height: clamp(7rem, 24vw, 10.5rem);
-  padding: 1.5rem clamp(1.125rem, 5vw, 2.5rem);
+  padding-block: 1.125rem;
+  padding-left: clamp(1.125rem, 5vw, 2.5rem);
+  padding-right: clamp(0.75rem, 7vw, 3.75rem);
   overflow: hidden;
   border-radius: 1.5rem;
   background: var(--deep-green);
@@ -57,6 +59,7 @@ button {
 
 .hero h1 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: Constantia, Cambria, 'Noto Serif', 'Times New Roman', 'Liberation Serif', serif;
   font-size: clamp(2rem, 7vw, 3.65rem);
   font-weight: 400;
@@ -64,11 +67,16 @@ button {
   letter-spacing: -0.035em;
 }
 
+@media (max-width: 26rem) {
+  .hero h1 {
+    max-width: 6em;
+    font-size: min(9vw, 2rem);
+  }
+}
+
 .hero-art {
-  position: absolute;
-  z-index: -1;
-  top: 50%;
-  right: clamp(0.75rem, 7vw, 3.75rem);
+  position: relative;
+  flex: none;
   display: grid;
   width: clamp(4.25rem, 16vw, 8rem);
   aspect-ratio: 1;
@@ -76,7 +84,6 @@ button {
   border: 1px solid #8cc5aa52;
   border-radius: 50%;
   background: #a1d5b91a;
-  transform: translateY(-50%);
 }
 
 .hero-art::before {

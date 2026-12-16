@@ -78,7 +78,7 @@ export default function App() {
   return (
     <main className="todo-shell">
       <header className="hero">
-        <h1>Việc cần làm</h1>
+        <h1>Sổ công việc của tôi</h1>
         <div className="hero-art" aria-hidden="true">
           <div className="hero-sheet">
             <span className="hero-line hero-line-checked" />
