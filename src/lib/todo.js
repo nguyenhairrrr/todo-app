@@ -1,17 +1,27 @@
+export const MAX_TASK_NAME_LENGTH = 100;
+
 const nameSegmenter = new Intl.Segmenter('vi', { granularity: 'grapheme' });
 
-export function createTask(value) {
+export function getTaskNameInfo(value) {
   const name = value.trim();
-  if (!name) {
-    throw new RangeError('Vui lòng nhập tên công việc.');
-  }
-
   let length = 0;
   for (const _ of nameSegmenter.segment(name)) {
     length += 1;
-    if (length > 100) {
-      throw new RangeError('Tên công việc không được vượt quá 100 ký tự.');
-    }
+  }
+
+  const warning = length > MAX_TASK_NAME_LENGTH
+    ? `Tên công việc không được vượt quá ${MAX_TASK_NAME_LENGTH} ký tự.`
+    : '';
+  return { name, length, warning };
+}
+
+export function createTask(value) {
+  const { name, warning } = getTaskNameInfo(value);
+  if (!name) {
+    throw new RangeError('Vui lòng nhập tên công việc.');
+  }
+  if (warning) {
+    throw new RangeError(warning);
   }
 
   const id = crypto.getRandomValues(new Uint32Array(4)).join('-');

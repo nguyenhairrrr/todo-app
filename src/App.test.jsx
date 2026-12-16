@@ -58,3 +58,50 @@ test('xóa đúng công việc được chọn và cập nhật số việc còn
   expect(screen.getByRole('checkbox', { name: 'Mua sữa', exact: true })).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent(/^Còn 1 việc$/);
 });
+
+test('bộ đếm cập nhật khi nhập và xóa, bỏ qua khoảng trắng ở hai đầu', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const field = screen.getByRole('textbox', { name: 'Tên công việc' });
+
+  expect(screen.getByText('0/100')).toBeVisible();
+  await user.type(field, '  Mua sữa  ');
+  expect(screen.getByText('7/100')).toBeVisible();
+  await user.clear(field);
+  expect(screen.getByText('0/100')).toBeVisible();
+});
+
+test('cảnh báo ngay ở ký tự thứ 101 và hết cảnh báo khi xóa về 100 ký tự', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const field = screen.getByRole('textbox', { name: 'Tên công việc' });
+  const name = 'a\u0306\u0301'.repeat(100);
+
+  await user.click(field);
+  await user.paste(name);
+  expect(screen.getByText('100/100')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+  await user.keyboard('x');
+  expect(field).toHaveValue(name + 'x');
+  expect(field).toBeInvalid();
+  expect(screen.getByText('101/100')).toBeVisible();
+  expect(screen.getByRole('alert')).toHaveTextContent('Tên công việc không được vượt quá 100 ký tự.');
+
+  await user.keyboard('{Backspace}');
+  expect(field).toBeValid();
+  expect(screen.getByText('100/100')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('bộ đếm trở về 0/100 sau khi thêm công việc thành công', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.type(screen.getByRole('textbox', { name: 'Tên công việc' }), 'Đọc sách');
+  expect(screen.getByText('8/100')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Thêm' }));
+
+  expect(screen.getByRole('checkbox', { name: 'Đọc sách' })).toBeInTheDocument();
+  expect(screen.getByText('0/100')).toBeVisible();
+});
