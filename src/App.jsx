@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadTasks, saveTasks } from './lib/storage.js';
-import { countRemaining, createTask, filterTasks, removeTask, toggleTask } from './lib/todo.js';
+import {
+  MAX_TASK_NAME_LENGTH,
+  countRemaining,
+  createTask,
+  filterTasks,
+  getTaskNameInfo,
+  removeTask,
+  toggleTask,
+} from './lib/todo.js';
 
 const filters = [
   { value: 'all', label: 'Tất cả', emptyMessage: 'Chưa có công việc nào.' },
@@ -11,9 +19,11 @@ const filters = [
 export default function App() {
   const [tasks, setTasks] = useState(loadTasks);
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [filter, setFilter] = useState(filters[0]);
   const inputRef = useRef(null);
+  const { length, warning } = getTaskNameInfo(name);
+  const error = warning || submitError;
   const visibleTasks = filterTasks(tasks, filter.value);
 
   useEffect(() => {
@@ -28,14 +38,14 @@ export default function App() {
       task = createTask(name);
     } catch (validationError) {
       if (!(validationError instanceof RangeError)) throw validationError;
-      setError(validationError.message);
+      setSubmitError(validationError.message);
       inputRef.current.focus();
       return;
     }
 
     setTasks((current) => [...current, task]);
     setName('');
-    setError('');
+    setSubmitError('');
     inputRef.current.focus();
   }
 
@@ -63,10 +73,10 @@ export default function App() {
               autoComplete="off"
               value={name}
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? 'task-name-error' : undefined}
+              aria-describedby={error ? 'task-name-error' : 'task-name-count'}
               onChange={(event) => {
                 setName(event.target.value);
-                setError('');
+                setSubmitError('');
               }}
             />
             <button className="add-button" type="submit">
@@ -74,7 +84,12 @@ export default function App() {
               Thêm
             </button>
           </div>
-          {error && <p className="form-error" id="task-name-error" role="alert">{error}</p>}
+          <div className="form-feedback">
+            <span id="task-name-count" className={warning ? 'character-count over-limit' : 'character-count'}>
+              {length}/{MAX_TASK_NAME_LENGTH}
+            </span>
+            {error && <p className="form-error" id="task-name-error" role="alert">{error}</p>}
+          </div>
         </form>
 
         <section className="task-section" aria-label="Danh sách công việc">
