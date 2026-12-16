@@ -7,9 +7,12 @@ import {
   filterTasks,
   getTaskNameInfo,
   removeTask,
+  restoreTask,
   searchTasks,
   toggleTask,
 } from './lib/todo.js';
+
+const UNDO_TIMEOUT_MS = 8000;
 
 const filters = [
   { value: 'all', label: 'Tất cả', emptyMessage: 'Chưa có công việc nào.' },
@@ -19,6 +22,7 @@ const filters = [
 
 export default function App() {
   const [tasks, setTasks] = useState(loadTasks);
+  const [lastDeletion, setLastDeletion] = useState(null);
   const [name, setName] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [filter, setFilter] = useState(filters[0]);
@@ -32,6 +36,25 @@ export default function App() {
   useEffect(() => {
     saveTasks(tasks);
   }, [tasks]);
+
+  useEffect(() => {
+    if (!lastDeletion) return;
+
+    const timer = setTimeout(() => setLastDeletion(null), UNDO_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [lastDeletion]);
+
+  function handleDelete(task) {
+    const index = tasks.findIndex((current) => current.id === task.id);
+    setLastDeletion({ task, index });
+    setTasks((current) => removeTask(current, task.id));
+  }
+
+  function handleUndo() {
+    const { task, index } = lastDeletion;
+    setTasks((current) => restoreTask(current, task, index));
+    setLastDeletion(null);
+  }
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -96,6 +119,19 @@ export default function App() {
         </form>
 
         <section className="task-section" aria-label="Danh sách công việc">
+          <div className="undo-region" aria-live="polite" aria-atomic="true">
+            {lastDeletion && (
+              <div
+                className="undo-notice"
+                key={lastDeletion.task.id}
+                style={{ '--undo-duration': `${UNDO_TIMEOUT_MS}ms` }}
+              >
+                <span>Đã xóa công việc</span>
+                <button type="button" onClick={handleUndo}>Hoàn tác</button>
+              </div>
+            )}
+          </div>
+
           <label htmlFor="task-search">Tìm kiếm</label>
           <div className="search-field">
             <span className="search-icon" aria-hidden="true" />
@@ -139,7 +175,7 @@ export default function App() {
                   <button
                     className="delete-button"
                     type="button"
-                    onClick={() => setTasks((current) => removeTask(current, task.id))}
+                    onClick={() => handleDelete(task)}
                   >
                     Xóa
                   </button>

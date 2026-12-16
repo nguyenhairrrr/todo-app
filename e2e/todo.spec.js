@@ -89,3 +89,38 @@ test('tìm không dấu, hoàn thành việc trong kết quả và xóa từ kh�
   await expect(pickup).toBeChecked();
   await expect(shopping).not.toBeChecked();
 });
+
+test('hoàn tác xóa khi đang lọc và giữ đúng dữ liệu sau khi tải lại', async ({ page }) => {
+  await page.goto('/');
+  await addTask(page, 'Mua sữa');
+  await addTask(page, 'Đọc sách');
+  await addTask(page, 'Đọc báo');
+  const reading = page.getByRole('checkbox', { name: 'Đọc sách', exact: true });
+  await reading.check();
+  const readTasks = () => page.evaluate(() => JSON.parse(localStorage.getItem('todos')));
+  await expect.poll(readTasks).toMatchObject([
+    { name: 'Mua sữa', completed: false },
+    { name: 'Đọc sách', completed: true },
+    { name: 'Đọc báo', completed: false },
+  ]);
+  const original = await readTasks();
+
+  await page.getByLabel('Tìm kiếm', { exact: true }).fill('doc');
+  await page.getByRole('button', { name: 'Đã xong', exact: true }).click();
+  await page.getByRole('button', { name: 'Xóa', exact: true }).click();
+  await expect(page.getByText('Đã xóa công việc', { exact: true })).toBeVisible();
+  await expect(reading).toHaveCount(0);
+  await expect.poll(readTasks).toEqual([original[0], original[2]]);
+
+  const undo = page.getByRole('button', { name: 'Hoàn tác', exact: true });
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(reading).toBeChecked();
+  await expect.poll(readTasks).toEqual(original);
+
+  await page.reload();
+  await expect(page.getByRole('checkbox')).toHaveCount(3);
+  await expect(page.getByRole('checkbox').nth(1)).toHaveAccessibleName('Đọc sách');
+  await expect(reading).toBeChecked();
+  await expect(page.getByRole('status')).toHaveText('Còn 2 việc');
+});

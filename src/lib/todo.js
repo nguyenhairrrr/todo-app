@@ -38,6 +38,11 @@ export function removeTask(tasks, id) {
   return tasks.filter((task) => task.id !== id);
 }
 
+export function restoreTask(tasks, task, index) {
+  if (tasks.some((current) => current.id === task.id)) return tasks;
+  return tasks.toSpliced(index, 0, task);
+}
+
 export function filterTasks(tasks, filter) {
   if (filter === 'active') return tasks.filter((task) => !task.completed);
   if (filter === 'completed') return tasks.filter((task) => task.completed);

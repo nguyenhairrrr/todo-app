@@ -399,3 +399,64 @@ button {
   content: '';
   transform: translateY(-0.125rem) rotate(-45deg);
 }
+
+.undo-region {
+  position: sticky;
+  top: max(1rem, env(safe-area-inset-top));
+  z-index: 1;
+}
+
+.undo-notice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 0.625rem 0.625rem clamp(0.75rem, 3vw, 1.125rem);
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--deep-green);
+  color: var(--surface);
+  box-shadow: 0 0.5rem 1.5rem #102e2233;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.undo-notice button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: var(--surface);
+  color: var(--deep-green);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.undo-notice button:hover {
+  background: var(--soft);
+}
+
+.undo-notice button:focus-visible {
+  outline-color: var(--surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .undo-notice::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: #a1d5b9;
+    content: '';
+    transform-origin: left;
+    animation: undo-countdown var(--undo-duration) linear forwards;
+  }
+}
+
+@keyframes undo-countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
