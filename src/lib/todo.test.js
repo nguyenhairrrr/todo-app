@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { countRemaining, createTask, filterTasks, removeTask, searchTasks, toggleTask } from './todo.js';
+import {
+  countRemaining,
+  createTask,
+  filterTasks,
+  removeTask,
+  restoreTask,
+  searchTasks,
+  toggleTask,
+} from './todo.js';
 
 describe('createTask', () => {
   test('từ chối tên có 0 ký tự', () => {
@@ -50,6 +58,35 @@ test('toggleTask đổi trạng thái của đúng công việc theo cả hai ch
 test('removeTask xóa đúng công việc theo ID và giữ nguyên danh sách đầu vào', () => {
   expect(removeTask(tasks, activeTask.id)).toEqual([completedTask]);
   expect(tasks).toEqual([activeTask, completedTask]);
+});
+
+describe('restoreTask', () => {
+  test('khôi phục việc đã xong vào giữa và giữ nguyên danh sách đầu vào', () => {
+    const lastTask = { id: '3', name: 'Rửa bát', completed: false };
+    const remaining = Object.freeze([activeTask, lastTask]);
+
+    const restored = restoreTask(remaining, completedTask, 1);
+
+    expect(restored).toEqual([activeTask, completedTask, lastTask]);
+    expect(remaining).toEqual([activeTask, lastTask]);
+    expect(countRemaining(restored)).toBe(2);
+  });
+
+  test('khôi phục ở đầu, cuối và khi danh sách trống', () => {
+    expect(restoreTask([completedTask], activeTask, 0)).toEqual(tasks);
+    expect(restoreTask([activeTask], completedTask, 1)).toEqual(tasks);
+    expect(restoreTask([], activeTask, 0)).toEqual([activeTask]);
+  });
+
+  test('không thêm lại hoặc ghi đè một việc đã có cùng ID', () => {
+    const previous = { ...activeTask, completed: true };
+    expect(restoreTask(tasks, previous, 1)).toEqual(tasks);
+  });
+
+  test('khôi phục được hai việc trùng tên nhưng khác ID', () => {
+    const sameName = { ...activeTask, id: '3' };
+    expect(restoreTask([activeTask], sameName, 1)).toEqual([activeTask, sameName]);
+  });
 });
 
 test('filterTasks trả về đúng công việc cho cả ba bộ lọc', () => {
