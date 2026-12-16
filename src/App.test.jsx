@@ -105,3 +105,58 @@ test('bộ đếm trở về 0/100 sau khi thêm công việc thành công', asy
   expect(screen.getByRole('checkbox', { name: 'Đọc sách' })).toBeInTheDocument();
   expect(screen.getByText('0/100')).toBeVisible();
 });
+
+test('tìm ngay khi nhập không dấu và đếm việc trên toàn danh sách', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await addTask(user, 'Đọc sách');
+  await addTask(user, 'Mua sữa');
+
+  await user.type(screen.getByRole('searchbox', { name: 'Tìm kiếm' }), 'DOC SA');
+
+  expect(screen.getByRole('checkbox', { name: 'Đọc sách' })).toBeVisible();
+  expect(screen.queryByRole('checkbox', { name: 'Mua sữa' })).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent(/^Còn 2 việc$/);
+  expect(screen.getByText('0/100')).toBeVisible();
+});
+
+test('kết hợp tìm kiếm với trạng thái và giữ bộ lọc khi xóa từ khóa', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await addTask(user, 'Đọc sách');
+  await addTask(user, 'Mua sách');
+  await addTask(user, 'Mua sữa');
+  await user.click(screen.getByRole('checkbox', { name: 'Đọc sách' }));
+
+  const search = screen.getByRole('searchbox', { name: 'Tìm kiếm' });
+  await user.type(search, 'sach');
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+
+  await user.click(screen.getByRole('button', { name: 'Đã xong' }));
+  expect(screen.getByRole('checkbox')).toHaveAccessibleName('Đọc sách');
+  await user.click(screen.getByRole('button', { name: 'Chưa xong' }));
+  expect(screen.getByRole('checkbox')).toHaveAccessibleName('Mua sách');
+
+  await user.clear(search);
+  expect(screen.getByRole('button', { name: 'Chưa xong', pressed: true })).toBeVisible();
+  expect(screen.getByRole('checkbox', { name: 'Mua sách' })).toBeVisible();
+  expect(screen.getByRole('checkbox', { name: 'Mua sữa' })).toBeVisible();
+  expect(screen.queryByRole('checkbox', { name: 'Đọc sách' })).not.toBeInTheDocument();
+});
+
+test('hiện thông báo khi không khớp và cập nhật kết quả khi xóa bớt ký tự', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await addTask(user, 'Mua sữa');
+  const search = screen.getByRole('searchbox', { name: 'Tìm kiếm' });
+  const message = 'Không tìm thấy công việc phù hợp';
+
+  await user.type(search, 'suat');
+  expect(screen.getByText(message)).toBeVisible();
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent(/^Còn 1 việc$/);
+
+  await user.keyboard('{Backspace}');
+  expect(screen.queryByText(message)).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Mua sữa' })).toBeVisible();
+});

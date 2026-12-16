@@ -7,6 +7,7 @@ import {
   filterTasks,
   getTaskNameInfo,
   removeTask,
+  searchTasks,
   toggleTask,
 } from './lib/todo.js';
 
@@ -21,10 +22,12 @@ export default function App() {
   const [name, setName] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [filter, setFilter] = useState(filters[0]);
+  const [query, setQuery] = useState('');
   const inputRef = useRef(null);
   const { length, warning } = getTaskNameInfo(name);
   const error = warning || submitError;
-  const visibleTasks = filterTasks(tasks, filter.value);
+  const visibleTasks = searchTasks(filterTasks(tasks, filter.value), query);
+  const emptyMessage = query.trim() ? 'Không tìm thấy công việc phù hợp' : filter.emptyMessage;
 
   useEffect(() => {
     saveTasks(tasks);
@@ -93,6 +96,18 @@ export default function App() {
         </form>
 
         <section className="task-section" aria-label="Danh sách công việc">
+          <label htmlFor="task-search">Tìm kiếm</label>
+          <div className="search-field">
+            <span className="search-icon" aria-hidden="true" />
+            <input
+              id="task-search"
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+
           <div className="task-toolbar">
             <div className="filters" role="group" aria-label="Lọc công việc">
               {filters.map((option) => (
@@ -134,7 +149,7 @@ export default function App() {
           ) : (
             <div className="empty-state">
               <span className="empty-icon" aria-hidden="true" />
-              <p>{filter.emptyMessage}</p>
+              <p>{emptyMessage}</p>
             </div>
           )}
         </section>
